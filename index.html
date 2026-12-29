@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.dropboxapi.com https://content.dropboxapi.com; img-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; script-src 'self' 'sha256-/0fNtZGekUnyAn/gpA5NpPGVAoGc4l0wiFpFRGMmPKk=' 'sha256-zVXA6/MyNIr9AxmkR+AgPv/nJjH8cHex7/lHLerlyTs='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; connect-src https://api.dropboxapi.com https://content.dropboxapi.com; img-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; script-src 'self' 'sha256-/0fNtZGekUnyAn/gpA5NpPGVAoGc4l0wiFpFRGMmPKk=' 'sha256-zVXA6/MyNIr9AxmkR+AgPv/nJjH8cHex7/lHLerlyTs='">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
@@ -10,8 +10,14 @@
 <link rel="apple-touch-icon" href="icone.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>mini</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
 <style>
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 500; font-display: swap; src: url(fonts/bricolage-grotesque-500.woff2) format('woff2'); }
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 700; font-display: swap; src: url(fonts/bricolage-grotesque-700.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-mono-400.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: swap; src: url(fonts/ibm-plex-mono-500.woff2) format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 400; font-display: swap; src: url(fonts/instrument-sans-400.woff2) format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 500; font-display: swap; src: url(fonts/instrument-sans-500.woff2) format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 600; font-display: swap; src: url(fonts/instrument-sans-600.woff2) format('woff2'); }
 /* Mise en page : une colonne étroite. Mois, virement de début de mois, saisie, solde (seul bloc plein), calcul, historique, réglages. */
 :root {
   --bg: #F1F4F2;
