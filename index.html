@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.dropboxapi.com https://content.dropboxapi.com; img-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; script-src 'self' 'sha256-/0fNtZGekUnyAn/gpA5NpPGVAoGc4l0wiFpFRGMmPKk=' 'sha256-zVXA6/MyNIr9AxmkR+AgPv/nJjH8cHex7/lHLerlyTs='">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mini</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : une colonne étroite. Mois, virement de début de mois, saisie, solde (seul bloc plein), calcul, historique, réglages. */
+:root {
+  --bg: #F1F4F2;
+  --surface: #FFFFFF;
+  --wash: #E5ECE8;
+  --ink: #14211D;
+  --muted: #53635E;
+  --line: #D2DBD7;
+  --accent: #0D6A58;
+  --accent-ink: #FFFFFF;
+  --a: #2D5AA6;
+  --b: #A35A14;
+  --bad: #B3261E;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1614; --surface: #16211E; --wash: #1F2D29; --ink: #E4EDEA; --muted: #92A59F;
+    --line: #2A3A36; --accent: #4CC3A8; --accent-ink: #06201A; --a: #8DB0EE; --b: #EBAB66; --bad: #FF8F85;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1614; --surface: #16211E; --wash: #1F2D29; --ink: #E4EDEA; --muted: #92A59F;
+  --line: #2A3A36; --accent: #4CC3A8; --accent-ink: #06201A; --a: #8DB0EE; --b: #EBAB66; --bad: #FF8F85;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--font-body);
+  padding-block: 24px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 42rem; margin: 0 auto; display: grid; gap: 16px; }
+.app > * { min-width: 0; }
+h1 { font: 700 1.75rem/1.1 var(--font-display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h2 { font: 700 1.0625rem/1.2 var(--font-display); margin: 0 0 4px; text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.months { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.mlabel { text-align: center; min-width: 0; }
+.mname { font: 700 1.375rem/1.2 var(--font-display); }
+.msub { color: var(--muted); font-size: .875rem; }
+.iconbtn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.iconbtn:hover { background: var(--wash); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
+.advrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 6px; }
+.advamt { font: 700 1.75rem/1.1 var(--font-display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.advflow { color: var(--muted); }
+.advwhen { margin: 4px 0 0; color: var(--muted); }
+#advCard .btn { margin-top: 12px; }
+
+.rows { display: grid; margin-top: 8px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 11rem); gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.rows.adv { margin-top: 12px; border-top: 1px dashed var(--line); }
+.rows.adv .row[hidden] + .row { border-top: 0; }
+.rowlabel { display: grid; gap: 2px; min-width: 0; }
+.rowlabel label, .strong { font-weight: 600; }
+.val { font: 500 1.0625rem var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.payer { color: var(--muted); font-size: .8125rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.a { background: var(--a); }
+.dot.b { background: var(--b); }
+.field { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding-right: 12px; }
+.field:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field[data-invalid] { border-color: var(--bad); }
+.field input { border: 0; outline: 0; background: transparent; color: inherit; min-width: 0; width: 100%; text-align: right; font: 500 1.0625rem var(--font-mono); font-variant-numeric: tabular-nums; padding: 10px 8px 10px 12px; }
+.field span { color: var(--muted); font-family: var(--font-mono); }
+.totalrow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; font-weight: 600; }
+.totalrow output { font: 500 1.0625rem var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.result { background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 20px 20px 18px; display: grid; gap: 6px; min-width: 0; }
+.eyebrow { font: 500 .75rem/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+.amount { font: 700 clamp(2.25rem, 10vw, 3.25rem)/1.05 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.amount.text { font-size: clamp(1.5rem, 6vw, 1.875rem); letter-spacing: -0.01em; }
+.flow { font-size: 1.125rem; }
+.when { font-size: .9375rem; }
+.note { font-size: .8125rem; opacity: .9; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.btn { font: 500 .9375rem var(--font-body); min-height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; transition: background-color .12s; }
+.btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.result .btn[aria-pressed="true"], .result .btn.solid { background: var(--accent-ink); color: var(--accent); border-color: var(--accent-ink); }
+.result .btn.solid:hover, .result .btn[aria-pressed="true"]:hover { background: var(--accent-ink); opacity: .88; }
+.result :focus-visible { outline-color: var(--accent-ink); }
+.ref { font-size: .8125rem; opacity: .9; margin-top: 4px; }
+.ref span { font-family: var(--font-mono); }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-top: 1px solid var(--line); font-weight: 400; }
+thead th { border-top: 0; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+tbody th { font-weight: 500; }
+td.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+thead th.n { text-align: right; }
+td small, th small { display: block; color: var(--muted); font-family: var(--font-body); font-size: .75rem; white-space: normal; }
+.tablewrap { overflow-x: auto; margin-top: 8px; }
+.calc .who { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.explain { margin: 12px 0 0; color: var(--muted); max-width: 60ch; }
+.bars { display: grid; gap: 8px; margin-top: 14px; }
+.barrow { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 10px; align-items: center; font-size: .8125rem; color: var(--muted); }
+.bar { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 3px; background: var(--wash); }
+.bar i { flex-basis: 0; min-width: 0; }
+.bar .a { background: var(--a); }
+.bar .b { background: var(--b); }
+
+.outstanding { margin: 8px 0 0; }
+.link { background: none; border: 0; padding: 0; color: var(--accent); font: 600 .9375rem var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+tr.cur th, tr.cur td { background: var(--wash); }
+.muted { color: var(--muted); }
+.todo { color: var(--accent); font-weight: 600; }
+
+details.card summary { cursor: pointer; font: 700 1.0625rem var(--font-display); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px; margin-top: 14px; }
+.lbl { display: grid; gap: 6px; font-size: .875rem; color: var(--muted); min-width: 0; }
+.txt { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 1rem; }
+.share { margin-top: 14px; }
+.share input { width: 100%; accent-color: var(--accent); }
+.share output { color: var(--ink); font-weight: 600; }
+.reset { margin-top: 16px; color: var(--bad); }
+.hdrtop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.themebtn { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: 500 .875rem var(--font-body); cursor: pointer; }
+.themebtn:hover { background: var(--wash); }
+.themebtn svg { flex: none; }
+.sync { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .8125rem; color: var(--muted); }
+.sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.sync[data-kind="ok"]::before { background: var(--accent); }
+.sync[data-kind="saving"]::before { background: var(--b); }
+.sync[data-kind="offline"]::before { background: var(--bad); }
+#content { display: grid; gap: 16px; min-width: 0; }
+.lockform { display: grid; gap: 10px; margin-top: 10px; max-width: 20rem; }
+.gbtns { display: grid; justify-items: start; gap: 12px; margin-top: 12px; }
+.lockerr { color: var(--bad); margin: 0; font-size: .875rem; }
+.backup { margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script>
+/* Thème : Auto (lever / coucher du soleil à Rennes, donc en France), Clair ou Sombre. Réglage propre à chaque appareil. */
+(function () {
+  var LAT = 48.11, LON = -1.68, KEY = 'mini-theme';
+  var root = document.documentElement, mode = 'auto', timer = 0;
+  try { var s = localStorage.getItem(KEY); if (s === 'light' || s === 'dark') mode = s; } catch (e) {}
+
+  function sunTimes(t) {
+    var rad = Math.PI / 180, DAY = 864e5, J1970 = 2440588, J2000 = 2451545;
+    function toJ(d) { return d.valueOf() / DAY - 0.5 + J1970; }
+    function fromJ(j) { return new Date((j + 0.5 - J1970) * DAY); }
+    var d = toJ(t) - J2000, lw = -LON * rad, phi = LAT * rad;
+    var n = Math.round(d - 0.0009 - lw / (2 * Math.PI));
+    var ds = 0.0009 + lw / (2 * Math.PI) + n;
+    var M = rad * (357.5291 + 0.98560028 * ds);
+    var C = rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+    var L = M + C + rad * 102.9372 + Math.PI;
+    var dec = Math.asin(Math.sin(L) * Math.sin(rad * 23.4397));
+    var Jnoon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+    var w = Math.acos((Math.sin(-0.833 * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+    var Jset = J2000 + 0.0009 + (w + lw) / (2 * Math.PI) + n + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+    return { rise: fromJ(Jnoon - (Jset - Jnoon)), set: fromJ(Jset) };
+  }
+  function autoIsDark() {
+    var now = new Date(), st = sunTimes(now);
+    return now < st.rise || now >= st.set;
+  }
+  function apply() {
+    var dark = mode === 'dark' || (mode === 'auto' && autoIsDark());
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var btn = document.getElementById('themeBtn');
+    if (!btn) return;
+    var SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    var icon = {
+      auto: SVG + '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>',
+      light: SVG + '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+      dark: SVG + '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+    };
+    var label = { auto: 'Auto', light: 'Clair', dark: 'Sombre' }[mode];
+    btn.innerHTML = icon[mode] + '<span>' + label + '</span>';
+    btn.setAttribute('aria-label', 'Thème : ' + label.toLowerCase() + (mode === 'auto' ? ' (suit le lever et le coucher du soleil)' : '') + '. Changer de thème');
+    btn.title = mode === 'auto' ? 'Auto : sombre la nuit, clair le jour' : 'Thème ' + label.toLowerCase();
+  }
+  apply();
+  document.addEventListener('DOMContentLoaded', function () {
+    apply();
+    document.getElementById('themeBtn').addEventListener('click', function () {
+      mode = mode === 'auto' ? 'light' : mode === 'light' ? 'dark' : 'auto';
+      try { if (mode === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, mode); } catch (e) {}
+      apply();
+    });
+  });
+  clearInterval(timer);
+  timer = setInterval(function () { if (mode === 'auto') apply(); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (mode === 'auto') apply(); });
+})();
+</script>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="hdrtop">
+      <h1>mini</h1>
+      <button class="themebtn" id="themeBtn" type="button"></button>
+    </div>
+    <div class="sync" id="sync" role="status" aria-live="polite" data-kind="saving">Chargement…</div>
+  </header>
+
+  <section class="card" id="gate" hidden>
+    <div id="g1" hidden><p class="explain">Vos données restent dans votre Dropbox. Cette page n’accède qu’à son propre dossier.</p>
+      <div class="gbtns"><button class="btn" id="link" type="button">Se connecter à Dropbox</button><button class="link" id="manual" type="button">La connexion ne revient pas ici ? Utiliser un code</button></div>
+      <div id="mbox" hidden><p><a class="link" id="mlink" target="_blank" rel="noopener noreferrer">Obtenir un code chez Dropbox</a></p>
+        <form class="lockform" id="mform"><input class="txt" id="mcode" autocomplete="off" required aria-label="Code affiché par Dropbox" placeholder="Code affiché par Dropbox"><button class="btn" type="submit">Valider le code</button></form></div></div>
+    <form class="lockform" id="g2" hidden><p class="explain">Dropbox est prêt. Choisissez le fichier comptes.json à y placer.</p><input id="init" type="file" accept=".json,application/json" required><button class="btn" type="submit">Créer les comptes</button></form>
+    <div id="g3" hidden><button class="btn" id="retry" type="button">Réessayer</button></div>
+    <p class="lockerr" id="gerr" role="alert" hidden></p>
+  </section>
+
+  <div id="content" hidden>
+
+  <nav class="months" id="monthNav" aria-label="Choix du mois">
+    <button class="iconbtn" id="prev" type="button" aria-label="Mois précédent"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="mlabel"><div class="mname" id="monthName"></div><div class="msub" id="monthSub"></div></div>
+    <button class="iconbtn" id="next" type="button" aria-label="Mois suivant"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </nav>
+
+  <section class="card" id="advCard" aria-labelledby="h-adv" hidden>
+    <h2 id="h-adv">Virement de début de mois</h2>
+    <div class="advrow">
+      <div class="advamt" id="adv-amt"></div>
+      <div class="advflow" id="adv-flow"></div>
+    </div>
+    <p class="advwhen" id="adv-when"></p>
+    <button class="btn" type="button" id="copyAdv">Copier le montant</button>
+  </section>
+
+  <section class="card" aria-labelledby="h-exp">
+    <h2 id="h-exp">Dépenses du mois</h2>
+    <div class="rows">
+      <div class="row">
+        <div class="rowlabel"><label for="in-rent">Loyer</label><span class="payer"><span class="dot a"></span>payé par <b data-name="a"></b> · début de mois</span></div>
+        <div class="field"><input id="in-rent" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
+      </div>
+      <div class="row">
+        <div class="rowlabel"><label for="in-net">Internet</label><span class="payer"><span class="dot a"></span>payé par <b data-name="a"></b></span></div>
+        <div class="field"><input id="in-net" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
+      </div>
+      <div class="row">
+        <div class="rowlabel"><label for="in-elec">Électricité</label><span class="payer"><span class="dot b"></span>payée par <b data-name="b"></b> · fin de mois</span></div>
+        <div class="field"><input id="in-elec" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
+      </div>
+    </div>
+    <div class="totalrow"><span>Total du mois</span><output id="total"></output></div>
+    <div class="rows adv">
+      <div class="row" id="carryRow" hidden>
+        <div class="rowlabel"><span class="strong" id="carryName"></span><span class="payer" id="carryWho"></span></div>
+        <div class="val" id="carryVal"></div>
+      </div>
+      <div class="row">
+        <div class="rowlabel"><label for="in-paid">Déjà viré</label><span class="payer"><span class="dot b"></span>par <b data-name="b"></b> à <b data-name="a"></b>, report inclus</span></div>
+        <div class="field"><input id="in-paid" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="result" aria-label="Solde du mois">
+    <div class="eyebrow" id="r-eyebrow"></div>
+    <div aria-live="polite" aria-atomic="true" style="display:grid;gap:6px">
+      <div class="amount" id="r-amount"></div>
+      <div class="flow" id="r-flow"></div>
+    </div>
+    <div class="when" id="r-when"></div>
+    <div class="when" id="r-detail" hidden></div>
+    <div class="note" id="r-note" hidden></div>
+    <div class="actions" id="r-actions">
+      <button class="btn solid" type="button" id="reportBtn">Reporter</button>
+      <button class="btn" type="button" id="copyAmt">Copier le montant</button>
+      <button class="btn" type="button" id="copyRef">Copier le libellé</button>
+      <button class="btn" type="button" id="doneBtn" aria-pressed="false">Marquer comme viré</button>
+      <button class="btn" type="button" id="reopenBtn" hidden>Rouvrir ce mois</button>
+    </div>
+    <div class="ref" id="r-ref">Libellé conseillé : <span id="refText"></span></div>
+  </section>
+
+  <section class="card" id="breakdown" aria-labelledby="h-calc">
+    <h2 id="h-calc">Le calcul</h2>
+    <div class="tablewrap">
+      <table class="calc">
+        <thead><tr><th scope="col"></th><th scope="col" class="n"><span class="who"><span class="dot a"></span><span data-name="a"></span></span></th><th scope="col" class="n"><span class="who"><span class="dot b"></span><span data-name="b"></span></span></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Avancé</th><td class="n" id="c-paidA"></td><td class="n" id="c-paidB"></td></tr>
+          <tr><th scope="row">Part à charge</th><td class="n" id="c-dueA"></td><td class="n" id="c-dueB"></td></tr>
+          <tr><th scope="row">Écart</th><td class="n" id="c-gapA"></td><td class="n" id="c-gapB"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="bars" aria-hidden="true">
+      <div class="barrow"><span>Avancé</span><div class="bar"><i class="a" id="bar-paid-a"></i><i class="b" id="bar-paid-b"></i></div></div>
+      <div class="barrow"><span>Part à charge</span><div class="bar"><i class="a" id="bar-due-a"></i><i class="b" id="bar-due-b"></i></div></div>
+    </div>
+    <p class="explain" id="explain"></p>
+  </section>
+
+  <section class="card" id="history" aria-labelledby="h-hist">
+    <h2 id="h-hist">Historique</h2>
+    <p class="outstanding" id="outstanding"></p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th scope="col">Mois</th><th scope="col" class="n">Total</th><th scope="col" class="n">Solde</th><th scope="col">Statut</th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="card" id="settings">
+    <summary>Réglages</summary>
+    <div class="two">
+      <label class="lbl" for="nameA">Qui paie le loyer et internet
+        <input class="txt" id="nameA" type="text" maxlength="24" autocomplete="off" placeholder="Prénom"></label>
+      <label class="lbl" for="nameB">Qui paie l’électricité
+        <input class="txt" id="nameB" type="text" maxlength="24" autocomplete="off" placeholder="Prénom"></label>
+    </div>
+    <div class="share lbl">
+      <label for="shareA">Répartition des dépenses, appliquée à tous les mois</label>
+      <input id="shareA" type="range" min="0" max="100" step="1" value="50">
+      <output id="shareOut" for="shareA"></output>
+    </div>
+    <button class="btn backup" type="button" id="backup">Télécharger une sauvegarde</button>
+    <button class="btn backup" type="button" id="logout">Déconnecter cet appareil</button>
+  </details>
+
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function () {
+'use strict';
+var KEY = 'comptes-de-coloc-v1';
+var MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+var SHORT = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+var eur = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+var dec = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function fmt(c) { return eur.format(c / 100); }
+function plain(c) { return dec.format(c / 100); }
+function signed(c) { return (c > 0 ? '+' : c < 0 ? '−' : '') + fmt(Math.abs(c)); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(id) { return document.getElementById(id); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+var now = new Date();
+var curYm = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+
+function ymParts(k) { var p = k.split('-'); return [+p[0], +p[1]]; }
+function shift(k, d) {
+  var p = ymParts(k), y = p[0], m = p[1] + d;
+  while (m > 12) { m -= 12; y++; }
+  while (m < 1) { m += 12; y--; }
+  return y + '-' + pad(m);
+}
+function mois(k) { return MONTHS[ymParts(k)[1] - 1]; }
+function label(k) { return mois(k) + ' ' + ymParts(k)[0]; }
+function shortLabel(k) { var p = ymParts(k); return SHORT[p[1] - 1] + ' ' + p[0]; }
+function deMois(k) { var n = mois(k); return (/^[aeiouâéèêîôû]/i.test(n) ? 'd’' : 'de ') + n; }
+function firstOf(k) {
+  var n = ymParts(k);
+  var d = new Date(n[0], n[1] - 1, 1);
+  var wd = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' }).format(d);
+  return { text: wd + ' 1er ' + MONTHS[n[1] - 1] + ' ' + n[0], short: '1er ' + MONTHS[n[1] - 1], weekend: d.getDay() === 0 || d.getDay() === 6 };
+}
+function dueDate(k) { return firstOf(shift(k, 1)); }
+function parseCents(str) {
+  var s = String(str).replace(/[\s€]/g, '').replace(',', '.');
+  if (s === '') return null;
+  if (!/^\d*\.?\d*$/.test(s)) return NaN;
+  var n = Math.round(parseFloat(s) * 100);
+  return isFinite(n) ? n : NaN;
+}
+function complete(m) { return m.rent != null && m.net != null && m.elec != null; }
+function settle(m, shareA, carry) {
+  var paidA = (m.rent || 0) + (m.net || 0);
+  var paidB = m.elec || 0;
+  var total = paidA + paidB;
+  var dueB = Math.round(total * (100 - shareA) / 100);
+  var dueA = total - dueB;
+  var toA = dueB - paidB;
+  var rest = toA - (m.paid || 0) + (carry || 0);
+  return { paidA: paidA, paidB: paidB, total: total, dueA: dueA, dueB: dueB, toA: toA, rest: rest };
+}
+
+var state = { names: { a: '', b: '' }, shareA: 50, months: {}, rev: 0 };
+var loaded = false;
+var ym = curYm;
+
+/* ---- Données dans le dossier d'application Dropbox. Aucun secret ici : connexion OAuth avec PKCE, comme B41. ---- */
+var KEYAPP = String(window.CLE_DROPBOX || '').trim(), KEY_OK = /^[a-z0-9]{10,20}$/.test(KEYAPP);
+var FILE = '/comptes.json', BAK = '/sauvegardes', KEEP = 90;
+var API = 'https://api.dropboxapi.com', CONTENT = 'https://content.dropboxapi.com';
+var HERE = location.origin + location.pathname.replace(/index\.html$/, '');
+/* Préfixe « mini. » : B41 est publié sous la même adresse gien29.github.io et ne doit pas partager ces réglages. */
+var store = {
+  get: function (k) { try { return JSON.parse(localStorage.getItem('mini.' + k)); } catch (e) { return null; } },
+  set: function (k, v) { try { if (v === null) localStorage.removeItem('mini.' + k); else localStorage.setItem('mini.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+function fail(m, code) { var e = new Error(m); e.code = code; e.plain = true; return e; }
+function setStatus(kind, text) { var el = $('sync'); el.setAttribute('data-kind', kind); el.textContent = text; }
+function url64(b) { return btoa(String.fromCharCode.apply(null, new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function net(u, o) {
+  try { return await fetch(u, Object.assign({ cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(30000) }, o)); }
+  catch (e) { throw fail('Dropbox est injoignable.', 'unavailable'); }
+}
+var access = null;
+async function token(params) {
+  var r = await net(API + '/oauth2/token', { method: 'POST', body: new URLSearchParams(Object.assign({ client_id: KEYAPP }, params)) });
+  var v = await r.json().catch(function () { return {}; });
+  if (r.ok) { access = { t: v.access_token, exp: Date.now() + (v.expires_in - 120) * 1000 }; if (v.refresh_token) store.set('auth', v.refresh_token); return; }
+  if (r.status === 429 || r.status >= 500) throw fail('Dropbox est momentanément indisponible.', 'unavailable');
+  throw fail('La connexion à Dropbox a expiré ou a été retirée. Reconnectez-vous.', 'auth');
+}
+async function bearer() {
+  if (access && access.exp > Date.now()) return access.t;
+  var refresh = store.get('auth');
+  if (!refresh) throw fail('Reconnectez-vous à Dropbox.', 'auth');
+  await token({ grant_type: 'refresh_token', refresh_token: refresh });
+  return access.t;
+}
+async function authUrl(back) {
+  var verifier = url64(crypto.getRandomValues(new Uint8Array(48))), st = url64(crypto.getRandomValues(new Uint8Array(16)));
+  var challenge = url64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  store.set('demande', { verifier: verifier, state: st, back: back, at: Date.now() });
+  var q = { client_id: KEYAPP, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', token_access_type: 'offline' };
+  if (back) { q.redirect_uri = HERE; q.state = st; }
+  return 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams(q);
+}
+async function finish(code, st) {
+  var d = store.get('demande');
+  if (!d || Date.now() - d.at > 9e5 || (d.back && st !== d.state)) throw fail('Cette demande de connexion a expiré. Recommencez.', 'auth');
+  store.set('demande', null);
+  var p = { grant_type: 'authorization_code', code: code, code_verifier: d.verifier };
+  if (d.back) p.redirect_uri = HERE;
+  await token(p);
+}
+async function call(host, path, arg, body, again) {
+  var headers = { Authorization: 'Bearer ' + await bearer() };
+  if (host === API) headers['Content-Type'] = 'application/json';
+  else { headers['Dropbox-API-Arg'] = JSON.stringify(arg); if (body !== undefined) headers['Content-Type'] = 'application/octet-stream'; }
+  var r = await net(host + path, { method: 'POST', headers: headers, body: host === API ? JSON.stringify(arg) : body });
+  if (r.ok) return r;
+  if (r.status === 401) { access = null; if (!again) return call(host, path, arg, body, true); throw fail('La connexion à Dropbox a expiré ou a été retirée.', 'auth'); }
+  if (r.status === 429 || r.status >= 500) throw fail('Dropbox est momentanément indisponible.', 'unavailable');
+  var v = await r.json().catch(function () { return {}; }), s = String(v.error_summary || '');
+  if (s.indexOf('missing_scope') >= 0) throw fail('Il manque une autorisation dans l’application Dropbox (onglet Permissions).', 'scope');
+  if (s.indexOf('insufficient_space') >= 0) throw fail('Votre Dropbox est plein.', 'space');
+  throw fail(s || 'Erreur Dropbox ' + r.status, s.indexOf('not_found') >= 0 ? 'absent' : s.indexOf('conflict') >= 0 ? 'conflit' : 'autre');
+}
+function check(d) {
+  if (!d || typeof d !== 'object' || !d.months || typeof d.months !== 'object' || Array.isArray(d.months)) return null;
+  var months = {};
+  for (var k in d.months) {
+    var m = d.months[k];
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(k) || !m) return null;
+    var c = { done: !!m.done, closed: !!m.closed };
+    var keys = ['rent', 'net', 'elec', 'paid'];
+    for (var i = 0; i < keys.length; i++) {
+      var v = m[keys[i]];
+      if (v != null && !(Number.isInteger(v) && v >= 0 && v <= 1e9)) return null;
+      c[keys[i]] = v == null ? null : v;
+    }
+    months[k] = c;
+  }
+  var n = d.names || {}, share = Number.isInteger(d.shareA) && d.shareA >= 0 && d.shareA <= 100 ? d.shareA : 50;
+  return { names: { a: String(n.a || '').slice(0, 24), b: String(n.b || '').slice(0, 24) }, shareA: share, months: months };
+}
+async function read() {
+  var r;
+  try { r = await call(CONTENT, '/2/files/download', { path: FILE }); } catch (e) { if (e.code === 'absent') return null; throw e; }
+  var meta = JSON.parse(r.headers.get('Dropbox-API-Result') || '{}'), text = await r.text(), data = null;
+  try { data = check(JSON.parse(text)); } catch (e) {}
+  if (!meta.rev || !data) throw fail('Le fichier comptes.json est illisible. Restaurez une version précédente dans Dropbox ou une copie du dossier « sauvegardes ».', 'illisible');
+  return { rev: meta.rev, data: data, text: text };
+}
+function upload(path, text, mode) {
+  return call(CONTENT, '/2/files/upload', { path: path, mode: mode, autorename: false, mute: true }, text).then(function (r) { return r.json(); });
+}
+function serialise(d) { return JSON.stringify({ app: 'compte-de-coloc', v: 1, at: new Date().toISOString(), names: d.names, shareA: d.shareA, months: d.months }, null, 2); }
+/* Une copie par jour de saisie, 90 conservées. */
+async function backup(text) {
+  var day = new Date().toLocaleDateString('sv-SE');
+  if (store.get('copie') === day) return;
+  try { await upload(BAK + '/' + day + '.json', text, 'add'); } catch (e) { if (e.code !== 'conflit') throw e; }
+  var v = await (await call(API, '/2/files/list_folder', { path: BAK, limit: 1000 })).json();
+  var old = v.entries.map(function (e) { return e.name; }).filter(function (n) { return /^\d{4}-\d\d-\d\d\.json$/.test(n); }).sort().slice(0, -KEEP);
+  for (var i = 0; i < old.length; i++) await call(API, '/2/files/delete_v2', { path: BAK + '/' + old[i] });
+  store.set('copie', day);
+}
+
+var queue = { months: {}, settings: null };
+var inflight = false, flushTimer = 0, retryTimer = 0, rev = null;
+function pendingCount() { return Object.keys(queue.months).length + (queue.settings ? 1 : 0) + (inflight ? 1 : 0); }
+function applyRemote(f) {
+  rev = f.rev;
+  state = f.data;
+  loaded = true;
+  $('gate').hidden = true;
+  $('content').hidden = false;
+  syncSettings();
+  render();
+}
+/* Ajoute à une version relue les seules cases saisies ici. */
+function merged(data, job) {
+  var d = JSON.parse(JSON.stringify(data));
+  if (job.settings) { d.names = job.settings.names; d.shareA = job.settings.shareA; }
+  Object.keys(job.months).forEach(function (k) {
+    d.months[k] = Object.assign(d.months[k] || { rent: null, net: null, elec: null, paid: null, done: false, closed: false }, job.months[k]);
+  });
+  return d;
+}
+function schedule() {
+  clearTimeout(flushTimer);
+  setStatus('saving', 'Enregistrement…');
+  flushTimer = setTimeout(flush, 800);
+}
+async function flush() {
+  if (inflight || !pendingCount()) return;
+  clearTimeout(retryTimer);
+  var job = queue;
+  queue = { months: {}, settings: null };
+  inflight = true;
+  try {
+    var saved = null;
+    for (var i = 0; i < 5 && !saved; i++) {
+      var f = await read();
+      if (!f) throw fail('Le fichier comptes.json a disparu de Dropbox.', 'absent');
+      await backup(f.text);
+      var next = merged(f.data, job);
+      try { var m = await upload(FILE, serialise(next), { '.tag': 'update', update: f.rev }); saved = { rev: m.rev, data: next }; }
+      catch (e) { if (e.code !== 'conflit') throw e; }
+    }
+    if (!saved) throw fail('Un autre appareil écrit en même temps.', 'conflit');
+    inflight = false;
+    if (pendingCount() === 0) { applyRemote(saved); setStatus('ok', 'Synchronisé'); } else flush();
+  } catch (e) {
+    inflight = false;
+    Object.keys(job.months).forEach(function (k) { queue.months[k] = Object.assign({}, job.months[k], queue.months[k] || {}); });
+    if (!queue.settings) queue.settings = job.settings;
+    onError(e);
+    retryTimer = setTimeout(flush, 8000);
+  }
+}
+function onError(e) {
+  console.error(e);
+  if (e.code === 'auth' || e.code === 'scope') { showGate('g1', e.message); return; }
+  setStatus('offline', pendingCount() ? 'Non enregistré, nouvelle tentative…' : (e.plain ? e.message : 'Synchronisation interrompue'));
+}
+function pickFields(m) { return { rent: m.rent, net: m.net, elec: m.elec, paid: m.paid, done: !!m.done, closed: !!m.closed }; }
+function editMonth(fields) {
+  var existed = !!state.months[ym];
+  var mm = touch();
+  Object.keys(fields).forEach(function (k) { mm[k] = fields[k]; });
+  var q = queue.months[ym] || (queue.months[ym] = {});
+  if (!existed) {
+    var all = pickFields(mm);
+    Object.keys(all).forEach(function (k) { if (!(k in q)) q[k] = all[k]; });
+  }
+  Object.keys(fields).forEach(function (k) { q[k] = fields[k]; });
+  schedule();
+}
+function queueSettings() {
+  queue.settings = { names: { a: state.names.a || '', b: state.names.b || '' }, shareA: state.shareA };
+  schedule();
+}
+
+function nm(k) { var v = (state.names[k] || '').trim(); return v || (k === 'a' ? 'Colocataire 1' : 'Colocataire 2'); }
+function eff(k) {
+  if (state.months[k]) return state.months[k];
+  var keys = Object.keys(state.months).sort(), base = null, i;
+  for (i = 0; i < keys.length; i++) { if (keys[i] < k) base = state.months[keys[i]]; }
+  if (!base && keys.length) base = state.months[keys[0]];
+  return { rent: base ? base.rent : null, net: base ? base.net : null, elec: null, paid: null, done: false, closed: false };
+}
+function touch() {
+  if (!state.months[ym]) state.months[ym] = Object.assign({}, eff(ym));
+  return state.months[ym];
+}
+function carryIn(k) {
+  var pk = shift(k, -1), pm = state.months[pk];
+  if (!pm || !pm.closed || !complete(pm)) return 0;
+  return settle(pm, state.shareA, carryIn(pk)).rest;
+}
+
+function render() {
+  var m = eff(ym), carry = carryIn(ym), r = settle(m, state.shareA, carry);
+  var due = dueDate(ym), prev = shift(ym, -1), next = shift(ym, 1), closed = !!m.closed;
+  document.querySelectorAll('[data-name]').forEach(function (el) { el.textContent = nm(el.dataset.name); });
+  $('monthName').textContent = cap(label(ym));
+  $('monthSub').textContent = closed ? 'Clôturé, reporté sur ' + mois(next) : 'Dépenses du mois, virement le ' + due.short;
+  ['rent', 'net', 'elec', 'paid'].forEach(function (k) {
+    var i = $('in-' + k);
+    if (document.activeElement !== i) i.value = m[k] == null ? '' : plain(m[k]);
+  });
+  $('total').textContent = fmt(r.total);
+
+  $('carryRow').hidden = carry === 0;
+  if (carry !== 0) {
+    $('carryName').textContent = 'Report ' + deMois(prev);
+    $('carryWho').textContent = nm(carry > 0 ? 'b' : 'a') + ' doit à ' + nm(carry > 0 ? 'a' : 'b') + ', intégré au calcul';
+    $('carryVal').textContent = fmt(Math.abs(carry));
+  }
+
+  var showAdv = !closed && m.paid == null && m.rent != null && m.net != null;
+  $('advCard').hidden = !showAdv;
+  if (showAdv) {
+    var pctB = 100 - state.shareA;
+    var base = Math.round((m.rent + m.net) * pctB / 100);
+    var tot = base + carry;
+    $('adv-amt').textContent = fmt(Math.abs(tot));
+    if (tot === 0) $('adv-flow').textContent = 'Rien à virer en début de mois';
+    else $('adv-flow').innerHTML = '<strong>' + esc(nm(tot > 0 ? 'b' : 'a')) + '</strong> vire à <strong>' + esc(nm(tot > 0 ? 'a' : 'b')) + '</strong>';
+    $('adv-when').textContent = 'À virer le ' + firstOf(ym).text;
+    $('copyAdv').dataset.v = plain(Math.abs(tot));
+  }
+
+  var missing = [];
+  if (m.rent == null) missing.push('loyer');
+  if (m.net == null) missing.push('internet');
+  if (m.elec == null) missing.push('électricité');
+  var pending = missing.length > 0;
+  var amt = $('r-amount'), flow = $('r-flow'), when = $('r-when'), note = $('r-note'), detail = $('r-detail');
+  var btn = { reportBtn: $('reportBtn'), copyAmt: $('copyAmt'), copyRef: $('copyRef'), doneBtn: $('doneBtn'), reopenBtn: $('reopenBtn') };
+  function show(list) {
+    Object.keys(btn).forEach(function (k) { btn[k].hidden = list.indexOf(k) < 0; });
+    $('r-actions').hidden = list.length === 0;
+  }
+  $('r-eyebrow').textContent = 'Solde ' + label(ym) + (closed && !pending ? ' · clôturé' : '');
+  detail.hidden = true;
+  note.hidden = true;
+  when.hidden = true;
+  $('r-ref').hidden = true;
+  amt.classList.toggle('text', pending || r.rest === 0);
+  if (pending) {
+    amt.textContent = 'En attente';
+    flow.textContent = 'Il manque : ' + missing.join(', ') + '. Le solde se calcule dès que les trois montants sont saisis.';
+    show([]);
+  } else if (closed) {
+    amt.textContent = r.rest === 0 ? 'Mois soldé' : fmt(Math.abs(r.rest));
+    if (r.rest === 0) flow.textContent = 'Aucun report : ' + label(ym) + ' est clôturé.';
+    else flow.innerHTML = 'Reporté sur le virement de début ' + esc(mois(next)) + ' : <strong>' + esc(nm(r.rest > 0 ? 'b' : 'a')) + '</strong> doit à <strong>' + esc(nm(r.rest > 0 ? 'a' : 'b')) + '</strong>';
+    when.hidden = false;
+    when.textContent = 'Le mois suivant en tient compte automatiquement.';
+    show(['reopenBtn']);
+  } else if (r.rest === 0) {
+    amt.textContent = 'Comptes équilibrés';
+    flow.textContent = (m.paid || carry) ? 'Les virements déjà faits couvrent le solde de ' + label(ym) + ' : rien à régulariser.' : 'Aucun virement à faire pour ' + label(ym) + '.';
+    btn.reportBtn.textContent = 'Clôturer ' + mois(ym);
+    show(['reportBtn']);
+  } else {
+    var payer = r.rest > 0 ? 'b' : 'a', payee = r.rest > 0 ? 'a' : 'b';
+    amt.textContent = fmt(Math.abs(r.rest));
+    flow.innerHTML = '<strong>' + esc(nm(payer)) + '</strong> vire à <strong>' + esc(nm(payee)) + '</strong>';
+    when.hidden = false; when.textContent = 'À virer le ' + due.text;
+    if (m.paid || carry) {
+      var dparts = ['solde du mois ' + signed(r.toA)];
+      if (carry) dparts.push('report ' + deMois(prev) + ' ' + signed(carry));
+      if (m.paid) dparts.push('déjà viré ' + signed(-m.paid));
+      detail.hidden = false;
+      detail.textContent = 'Vu de ' + nm('b') + ' : ' + dparts.join(', ') + ', soit ' + signed(r.rest) + ' (+ : ' + nm('b') + ' doit à ' + nm('a') + ').';
+    }
+    note.hidden = !due.weekend;
+    note.textContent = 'Le 1er tombe un week-end : un virement classique arrive en général le jour ouvré suivant.';
+    $('r-ref').hidden = false;
+    $('refText').textContent = 'Régul. ' + label(ym);
+    btn.reportBtn.textContent = 'Reporter sur ' + mois(next);
+    btn.doneBtn.setAttribute('aria-pressed', m.done ? 'true' : 'false');
+    btn.doneBtn.textContent = m.done ? 'Virement effectué' : 'Marquer comme viré';
+    show(['reportBtn', 'copyAmt', 'copyRef', 'doneBtn']);
+  }
+
+  $('breakdown').hidden = pending;
+  if (!pending) {
+    var pctA = state.shareA, pctBb = 100 - state.shareA;
+    $('c-paidA').textContent = fmt(r.paidA);
+    $('c-paidB').textContent = fmt(r.paidB);
+    $('c-dueA').innerHTML = fmt(r.dueA) + '<small>' + pctA + ' %</small>';
+    $('c-dueB').innerHTML = fmt(r.dueB) + '<small>' + pctBb + ' %</small>';
+    $('c-gapA').textContent = signed(r.toA);
+    $('c-gapB').textContent = signed(-r.toA);
+    $('bar-paid-a').style.flexGrow = r.paidA;
+    $('bar-paid-b').style.flexGrow = r.paidB;
+    $('bar-due-a').style.flexGrow = r.dueA;
+    $('bar-due-b').style.flexGrow = r.dueB;
+    var ex = [];
+    if (r.toA === 0) {
+      ex.push('Chacun a déjà avancé exactement sa part.');
+    } else {
+      var p = r.toA > 0 ? 'b' : 'a', q = r.toA > 0 ? 'a' : 'b';
+      var dueP = p === 'b' ? r.dueB : r.dueA, paidP = p === 'b' ? r.paidB : r.paidA, pctP = p === 'b' ? pctBb : pctA;
+      ex.push(nm(p) + ' doit ' + fmt(dueP) + ' pour sa part (' + pctP + ' %) et a réglé ' + fmt(paidP) + ' de dépenses : solde du mois ' + fmt(Math.abs(r.toA)) + ' à verser à ' + nm(q) + '.');
+    }
+    if (carry !== 0) ex.push('Report ' + deMois(prev) + ' : ' + nm(carry > 0 ? 'b' : 'a') + ' devait encore ' + fmt(Math.abs(carry)) + ' à ' + nm(carry > 0 ? 'a' : 'b') + '.');
+    if (m.paid) ex.push('Déjà viré : ' + fmt(m.paid) + '.');
+    if (carry !== 0 || m.paid) ex.push(r.rest === 0 ? 'Il ne reste rien à virer.' : 'Il reste ' + fmt(Math.abs(r.rest)) + ' à verser à ' + nm(r.rest > 0 ? 'a' : 'b') + '.');
+    $('explain').textContent = ex.join(' ');
+  }
+
+  var keys = Object.keys(state.months).sort().reverse();
+  $('history').hidden = keys.length === 0;
+  var out = 0, count = 0;
+  $('histBody').innerHTML = keys.map(function (k) {
+    var mm = state.months[k], rr = settle(mm, state.shareA, carryIn(k)), st, cls = '';
+    var ok = complete(mm);
+    if (!ok) { st = 'En attente'; cls = 'muted'; }
+    else if (mm.closed) { st = 'Clôturé'; cls = 'muted'; }
+    else if (rr.rest === 0) { st = 'Équilibré'; cls = 'muted'; }
+    else if (mm.done) { st = 'Viré'; cls = 'muted'; }
+    else { st = 'À virer'; cls = 'todo'; out += rr.rest; count++; }
+    var vir = '—';
+    if (ok && rr.rest !== 0) {
+      vir = fmt(Math.abs(rr.rest)) + '<small>' + esc(nm(rr.rest > 0 ? 'b' : 'a')) + ' → ' + esc(nm(rr.rest > 0 ? 'a' : 'b')) + (mm.closed ? ', reporté sur ' + esc(mois(shift(k, 1))) : (mm.paid ? ', après ' + fmt(mm.paid) + ' déjà virés' : '')) + '</small>';
+    }
+    return '<tr' + (k === ym ? ' class="cur"' : '') + '><th scope="row"><button type="button" class="link" data-ym="' + k + '">' + shortLabel(k) + '</button></th><td class="n">' + (ok ? fmt(rr.total) : '—') + '</td><td class="n">' + vir + '</td><td class="' + cls + '">' + st + '</td></tr>';
+  }).join('');
+  var o = $('outstanding');
+  if (count === 0) o.textContent = 'Tout est à jour.';
+  else if (out === 0) o.textContent = 'Les virements en attente se compensent.';
+  else o.innerHTML = '<strong>' + esc(nm(out > 0 ? 'b' : 'a')) + '</strong> doit encore <strong>' + fmt(Math.abs(out)) + '</strong> à <strong>' + esc(nm(out > 0 ? 'a' : 'b')) + '</strong>' + (count > 1 ? ' (' + count + ' mois cumulés)' : '') + '.';
+
+  $('shareOut').textContent = nm('a') + ' ' + state.shareA + ' % · ' + nm('b') + ' ' + (100 - state.shareA) + ' %';
+}
+
+function syncSettings() {
+  if (document.activeElement !== $('nameA')) $('nameA').value = state.names.a || '';
+  if (document.activeElement !== $('nameB')) $('nameB').value = state.names.b || '';
+  if (document.activeElement !== $('shareA')) $('shareA').value = state.shareA;
+}
+
+['rent', 'net', 'elec', 'paid'].forEach(function (k) {
+  var inp = $('in-' + k), field = inp.closest('.field');
+  inp.addEventListener('input', function () {
+    var c = parseCents(inp.value);
+    if (Number.isNaN(c)) { field.setAttribute('data-invalid', '1'); inp.setAttribute('aria-invalid', 'true'); return; }
+    field.removeAttribute('data-invalid'); inp.removeAttribute('aria-invalid');
+    var f = {}; f[k] = c; editMonth(f); render();
+  });
+  inp.addEventListener('blur', function () {
+    field.removeAttribute('data-invalid'); inp.removeAttribute('aria-invalid');
+    var mm = eff(ym); inp.value = mm[k] == null ? '' : plain(mm[k]);
+  });
+});
+
+$('prev').addEventListener('click', function () { ym = shift(ym, -1); render(); });
+$('next').addEventListener('click', function () { ym = shift(ym, 1); render(); });
+$('doneBtn').addEventListener('click', function () { editMonth({ done: !eff(ym).done }); render(); });
+$('reportBtn').addEventListener('click', function () {
+  editMonth({ closed: true });
+  ym = shift(ym, 1); render();
+  $('monthNav').scrollIntoView({ block: 'start' });
+});
+$('reopenBtn').addEventListener('click', function () { editMonth({ closed: false }); render(); });
+$('histBody').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-ym]');
+  if (!b) return;
+  ym = b.dataset.ym; render();
+  $('monthNav').scrollIntoView({ block: 'start' });
+});
+
+$('nameA').addEventListener('input', function (e) { state.names.a = e.target.value; queueSettings(); render(); });
+$('nameB').addEventListener('input', function (e) { state.names.b = e.target.value; queueSettings(); render(); });
+$('shareA').addEventListener('input', function (e) { state.shareA = +e.target.value; queueSettings(); render(); });
+
+function selectText(el) {
+  var sel = window.getSelection(), rg = document.createRange();
+  rg.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(rg);
+}
+function copy(text, btn, source) {
+  var orig = btn.textContent;
+  function flash(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = orig; }, 1800); }
+  var done = function () { flash('Copié'); };
+  var fail = function () { selectText(source); flash('Sélectionné, copiez à la main'); };
+  try { navigator.clipboard.writeText(text).then(done, fail); } catch (e) { fail(); }
+}
+$('copyAmt').addEventListener('click', function () {
+  var r = settle(eff(ym), state.shareA, carryIn(ym));
+  copy(plain(Math.abs(r.rest)), this, $('r-amount'));
+});
+$('copyRef').addEventListener('click', function () { copy($('refText').textContent, this, $('refText')); });
+$('copyAdv').addEventListener('click', function () { copy(this.dataset.v || '', this, $('adv-amt')); });
+
+$('backup').addEventListener('click', function () {
+  var a = document.createElement('a'), u = URL.createObjectURL(new Blob([serialise(state)], { type: 'application/json' }));
+  a.href = u; a.download = 'comptes-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+});
+
+/* ---- Connexion et premier lancement ---- */
+function showGate(step, message) {
+  loaded = false;
+  $('content').hidden = true;
+  $('gate').hidden = false;
+  ['g1', 'g2', 'g3'].forEach(function (id) { $(id).hidden = id !== step; });
+  $('gerr').textContent = message || '';
+  $('gerr').hidden = !message;
+  setStatus('offline', step === 'g2' ? 'Dossier Dropbox prêt' : 'Non connecté');
+}
+async function begin() {
+  setStatus('saving', 'Chargement…');
+  var f = await read();
+  if (!f) { showGate('g2'); return; }
+  applyRemote(f);
+  setStatus('ok', 'Synchronisé');
+  flush();
+}
+function guard(fn) {
+  return async function (e) {
+    e.preventDefault();
+    try { await fn(e); }
+    catch (x) { console.error(x); $('gerr').textContent = x.plain ? x.message : 'Erreur : ' + x.message; $('gerr').hidden = false; }
+  };
+}
+$('link').addEventListener('click', guard(async function () { location.href = await authUrl(true); }));
+$('manual').addEventListener('click', guard(async function () { $('mlink').href = await authUrl(false); $('mbox').hidden = false; }));
+$('mform').addEventListener('submit', guard(async function () { await finish($('mcode').value.trim()); $('mform').reset(); await begin(); }));
+$('g2').addEventListener('submit', guard(async function () {
+  var file = $('init').files[0], data = null;
+  if (file) { try { data = check(JSON.parse(await file.text())); } catch (e) {} }
+  if (!data) throw fail('Choisissez le fichier comptes.json fourni.', 'autre');
+  try { await upload(FILE, serialise(data), 'add'); } catch (e) { if (e.code !== 'conflit') throw e; }
+  await begin();
+}));
+$('retry').addEventListener('click', guard(async function () { await begin(); }));
+$('logout').addEventListener('click', async function () {
+  if (pendingCount()) { setStatus('saving', 'Saisie en cours d’enregistrement, réessayez'); return; }
+  await call(API, '/2/auth/token/revoke', null).catch(function () {});
+  ['auth', 'copie', 'demande'].forEach(function (k) { store.set(k, null); });
+  location.replace(HERE);
+});
+
+var checking = false;
+async function poll() {
+  if (!loaded || checking || document.visibilityState !== 'visible' || pendingCount()) return;
+  checking = true;
+  try {
+    var m = await (await call(API, '/2/files/get_metadata', { path: FILE })).json();
+    if (m.rev !== rev) { var f = await read(); if (f && !pendingCount()) applyRemote(f); }
+    if (!pendingCount()) setStatus('ok', 'Synchronisé');
+  } catch (e) { onError(e); }
+  checking = false;
+}
+document.addEventListener('visibilitychange', poll);
+setInterval(poll, 30000);
+
+(async function start() {
+  var q = new URLSearchParams(location.search);
+  if (location.search) history.replaceState(null, '', HERE);
+  try {
+    if (!KEY_OK) { showGate('', 'La clé de l’application Dropbox manque dans config.js.'); return; }
+    if (q.has('error')) { showGate('g1', 'Dropbox n’a pas accordé l’accès.'); return; }
+    if (q.has('code')) await finish(q.get('code'), q.get('state'));
+    if (!store.get('auth')) { showGate('g1'); return; }
+    await begin();
+  } catch (e) {
+    showGate(e.code === 'auth' || e.code === 'scope' ? 'g1' : 'g3', e.plain ? e.message : 'Erreur : ' + e.message);
+  }
+})();
+})();
+</script>
+</body>
+</html>
